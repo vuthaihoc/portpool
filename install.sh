@@ -13,9 +13,14 @@ die() { echo "Lỗi: $*" >&2; exit 1; }
 has() { command -v "$1" >/dev/null 2>&1; }
 
 fetch() { # url, file
-    if has curl; then curl -fsSL --retry 2 -o "$2" "$1"
-    elif has wget; then wget -qO "$2" "$1"
-    else die "cần curl hoặc wget"; fi
+    has curl || has wget || die "cần curl hoặc wget"
+    # Thử lại cả khi 404, vì GitHub có thể trả nhầm 404 trong vài phút đầu sau khi phát hành.
+    for wait in 1 3 5 0; do
+        if has curl; then curl -fsSL -o "$2" "$1" && return
+        else wget -qO "$2" "$1" && return; fi
+        if [ "$wait" != 0 ]; then echo "Thử lại sau ${wait}s..." >&2; sleep "$wait"; fi
+    done
+    return 1
 }
 
 # Đặt trong hàm để sh đọc hết script rồi mới chạy, tránh chạy dở khi mất mạng giữa chừng.
