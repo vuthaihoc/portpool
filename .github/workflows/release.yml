@@ -1,0 +1,38 @@
+# Đẩy tag vX.Y.Z lên là có bản phát hành, install.sh tải từ đây.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: Build
+        env:
+          CGO_ENABLED: 0
+          GOARM: 7
+        run: |
+          mkdir out
+          for t in linux/amd64 linux/arm64 linux/arm darwin/amd64 darwin/arm64 windows/amd64; do
+            os=${t%/*} arch=${t#*/} name=portpool-$os-$arch
+            [ "$arch" = arm ] && name=${name}v7
+            [ "$os" = windows ] && name=$name.exe
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X portpool/internal/protocol.Version=${GITHUB_REF_NAME#v}" -o "out/$name" .
+          done
+          cd out && sha256sum portpool-* | tee checksums.txt
+          [ "$(./portpool-linux-amd64 version)" = "${GITHUB_REF_NAME#v}" ]
+      - name: Phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

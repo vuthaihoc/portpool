@@ -1,0 +1,6 @@
+.git
+*.test
+dist
+config
+site
+local

@@ -1,0 +1,32 @@
+listen:
+  public: 127.0.0.1:8080
+  agent: 127.0.0.1:8081
+  admin: 127.0.0.1:9090
+
+agent_url: wss://gw.example.com/connect
+agents_file: agents.yaml
+
+trusted_proxies: [127.0.0.1/32]
+
+heartbeat: { interval: 5s, timeout: 15s }
+
+defaults:
+  queue: { max: 100, timeout: 20s, no_worker_timeout: 3s }
+  timeouts: { first_byte: 75s, idle: 60s }
+  max_body: 10MB
+
+services:
+  tts:
+    routes:
+      - tts.example.com        # cả domain
+      - api.example.com/tts    # một phần của domain dùng chung
+    retry: true
+
+  whisper:
+    routes: [api.example.com/whisper]
+    queue: { max: 20, timeout: 60s }
+    max_body: 200MB
+
+  image:
+    routes: [api.example.com/image]
+    queue: { max: 20, timeout: 60s }

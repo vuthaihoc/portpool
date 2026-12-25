@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>portpool: biến port trên máy bất kỳ thành worker</title>
+<meta name="description" content="Nối một port HTTP trên máy bất kỳ vào dịch vụ public, không cần IP public hay mở port.">
+<style>
+  :root { color-scheme: light dark; --bg: #f7f8f6; --fg: #1c2420; --dim: #5a665f; --line: #d8ded9; --card: #fff; --accent: #0b6b4f; --code: #14201b; --code-fg: #dcebe3; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111614; --fg: #e4ebe7; --dim: #9aa8a0; --line: #2a332f; --card: #181f1c; --accent: #5fd0a5; --code: #0b0f0d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 4rem 1.25rem 5rem; }
+  h1 { font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.15; letter-spacing: -.02em; margin: .5rem 0 1rem; text-wrap: balance; }
+  h2 { font-size: 1.3rem; margin: 3rem 0 .5rem; }
+  p { margin: .5rem 0 1rem; }
+  a { color: var(--accent); }
+  .name { font-family: ui-monospace, monospace; font-weight: 600; color: var(--accent); }
+  .lead { font-size: 1.15rem; color: var(--dim); }
+  .cmd { display: flex; align-items: flex-start; margin: .75rem 0 1.25rem; padding: .55rem; background: var(--code); border-radius: 8px; }
+  pre { margin: 0; font: .88rem/1.6 ui-monospace, monospace; }
+  .cmd pre { flex: 1; min-width: 0; padding: .3rem .6rem; color: var(--code-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd button { flex: none; padding: .3rem .7rem; font: .82rem system-ui, sans-serif; color: var(--code-fg); background: #2b3b34; border: 0; border-radius: 5px; cursor: pointer; }
+  .cmd button:hover { background: #3a4f46; }
+  .cmd button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .flow { overflow-x: auto; font-size: clamp(.6rem, 2.6vw, .88rem); padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
+  li { margin: .35rem 0; }
+  code { font-family: ui-monospace, monospace; font-size: .92em; }
+  footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <div class="name">portpool</div>
+  <h1>Biến một port trên máy bất kỳ thành worker</h1>
+  <p class="lead">Agent tự kết nối ra gateway, khai báo chịu được bao nhiêu request cùng lúc rồi nhận việc. Không cần IP public, không cần mở port.</p>
+
+  <h2>Cài đặt</h2>
+  <p>Linux hoặc macOS. Windows: tải file <code>.exe</code> ở <a href="https://github.com/vuthaihoc/portpool/releases">Releases</a>.</p>
+  <div class="cmd"><pre>curl -fsSL https://vuthaihoc.github.io/portpool/install.sh | sh</pre></div>
+
+  <h2>Cách hoạt động</h2>
+  <pre class="flow">Client → nginx → gateway ⇐ agent → localhost:8000
+                         ⇐ agent → localhost:9000</pre>
+  <ul>
+    <li>Giao việc cho worker đang nhẹ tải nhất, tất cả đều bận thì xếp hàng.</li>
+    <li>Worker chết hoặc mất mạng thì ngừng giao việc sau vài giây.</li>
+    <li>Một agent nối được nhiều service, nhiều service dùng chung được một domain.</li>
+  </ul>
+
+  <h2>Thêm một worker</h2>
+  <p>Ở máy gateway, tạo lệnh tham gia:</p>
+  <div class="cmd"><pre>portpool gen worker1 --service tts --to localhost:8000 --cap 10</pre></div>
+  <p>Dán lệnh nó in ra vào máy worker. Agent được cài thành service systemd, tự chạy cùng máy:</p>
+  <div class="cmd"><pre>portpool join ppj_... --service tts --to localhost:8000 --cap 10 --install</pre></div>
+
+  <h2>Tài liệu</h2>
+  <ul>
+    <li><a href="https://github.com/vuthaihoc/portpool#readme">Bắt đầu</a>: chạy gateway và nối worker đầu tiên</li>
+    <li><a href="https://github.com/vuthaihoc/portpool/blob/main/docs/config.md">Cấu hình</a>: <code>gateway.yaml</code>, <code>agent.yaml</code>, nginx, systemd</li>
+    <li><a href="https://github.com/vuthaihoc/portpool/blob/main/docs/protocol.md">Giao thức</a> giữa gateway và agent</li>
+  </ul>
+
+  <footer>Bản thử nghiệm, chưa dùng cho production. <a href="https://github.com/vuthaihoc/portpool">Mã nguồn trên GitHub</a></footer>
+</main>
+<script>
+  for (const box of document.querySelectorAll('.cmd')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Chép';
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(box.querySelector('pre').textContent); b.textContent = 'Đã chép'; }
+      catch { b.textContent = 'Lỗi chép'; }
+      setTimeout(() => b.textContent = 'Chép', 1500);
+    };
+    box.append(b);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+gateway: wss://gw.example.com/connect
+token_file: agent.token
+
+limits:
+  gpu: 4
+
+services:
+  tts:
+    to: http://127.0.0.1:8000
+    cap: 12
+    health: /up
+
+  whisper:
+    to: http://127.0.0.1:9000
+    cap: 2
+    limit: gpu
+
+  image:
+    to: http://192.168.1.70:7860
+    cap: 3
+    rps: 1
+    limit: gpu
+    host: image.local
+    health:
+      path: /health
+      interval: 10s
+      timeout: 3s
+      fails: 3

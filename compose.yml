@@ -1,0 +1,17 @@
+# Gateway: đặt gateway.yaml vào ./config rồi chạy: docker compose up -d --build
+# Thêm worker: docker compose exec gateway portpool gen worker1 --service tts --to localhost:8000 --cap 10
+# Nạp lại config: docker compose exec gateway kill -HUP 1
+services:
+  gateway:
+    build: .
+    command: gateway
+    restart: unless-stopped
+    network_mode: host # để listen 127.0.0.1 trong gateway.yaml dùng được với nginx trên máy
+    volumes:
+      - ./config:/etc/portpool # mount cả thư mục, không mount từng file
+    healthcheck:
+      test: [CMD, portpool, status]
+      interval: 30s
+      start_interval: 1s
+      start_period: 10s
+    stop_grace_period: 40s # lớn hơn shutdown_timeout

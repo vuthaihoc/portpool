@@ -1,0 +1,8 @@
+*.test
+/portpool
+/dist
+/config
+agents.yaml
+agents.yaml.lock
+agent.token*
+/local
